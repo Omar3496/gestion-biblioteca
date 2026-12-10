@@ -50,14 +50,20 @@ public class LibroService {
         return libroRepository.save(libro);
     }
 
-    // CONSULTA PERSONALIZADA 1: Buscar libros por autor
-    public List<Libro> buscarPorAutor(String autor) {
-        return libroRepository.buscarPorAutor(autor);
+    public List<Libro> buscarPorAutorYCategoria(String autor, Integer idCategoria) {
+        return libroRepository.buscarPorAutorYCategoria(autor, idCategoria);
     }
 
-    // CONSULTA PERSONALIZADA 2: Buscar libros disponibles por categoría
-    public List<Libro> buscarDisponiblesPorCategoria(Integer idCategoria) {
-        return libroRepository.buscarDisponiblesPorCategoria(idCategoria);
+    public List<Libro> buscarPorTituloYStockMinimo(String titulo, Integer stockMinimo) {
+        return libroRepository.buscarPorTituloYStockMinimo(titulo, stockMinimo);
+    }
+
+    public List<Libro> buscarPorCategoriaYStockMinimo(Integer idCategoria, Integer stockMinimo) {
+        return libroRepository.buscarPorCategoriaYStockMinimo(idCategoria, stockMinimo);
+    }
+
+    public List<Libro> buscarPorTituloYAutor(String titulo, String autor) {
+        return libroRepository.buscarPorTituloYAutor(titulo, autor);
     }
 }
 

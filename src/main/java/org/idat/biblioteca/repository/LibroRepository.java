@@ -14,18 +14,27 @@ public interface LibroRepository extends JpaRepository<Libro, Integer> {
 
     // Métodos derivados de Spring Data JPA
     List<Libro> findByTituloContaining(String titulo);
-
     Optional<Libro> findByIsbn(String isbn);
-
     List<Libro> findByIdCategoria(Integer idCategoria);
-
     List<Libro> findByStockGreaterThan(int stock);
 
-    // CONSULTA PERSONALIZADA 1: Buscar libros por autor
-    @Query("SELECT l FROM Libro l WHERE LOWER(l.autor) LIKE LOWER(CONCAT('%', :autor, '%'))")
-    List<Libro> buscarPorAutor(@Param("autor") String autor);
+    // QUERY 1: autor y categoría (2 parámetros)
+    @Query("SELECT l FROM Libro l WHERE LOWER(l.autor) LIKE LOWER(CONCAT('%', :autor, '%')) AND l.idCategoria = :idCategoria")
+    List<Libro> buscarPorAutorYCategoria(@Param("autor") String autor,
+                                         @Param("idCategoria") Integer idCategoria);
 
-    // CONSULTA PERSONALIZADA 2: Buscar libros disponibles por categoría
-    @Query("SELECT l FROM Libro l WHERE l.idCategoria = :idCategoria AND l.stock > 0 ORDER BY l.titulo ASC")
-    List<Libro> buscarDisponiblesPorCategoria(@Param("idCategoria") Integer idCategoria);
+    // QUERY 2: título y stock mínimo (2 parámetros)
+    @Query("SELECT l FROM Libro l WHERE LOWER(l.titulo) LIKE LOWER(CONCAT('%', :titulo, '%')) AND l.stock >= :stockMinimo")
+    List<Libro> buscarPorTituloYStockMinimo(@Param("titulo") String titulo,
+                                            @Param("stockMinimo") Integer stockMinimo);
+
+    // QUERY 3: categoría y stock mínimo (2 parámetros)
+    @Query("SELECT l FROM Libro l WHERE l.idCategoria = :idCategoria AND l.stock >= :stockMinimo ORDER BY l.titulo ASC")
+    List<Libro> buscarPorCategoriaYStockMinimo(@Param("idCategoria") Integer idCategoria,
+                                               @Param("stockMinimo") Integer stockMinimo);
+
+    // QUERY 4: título y autor (2 parámetros)
+    @Query("SELECT l FROM Libro l WHERE LOWER(l.titulo) LIKE LOWER(CONCAT('%', :titulo, '%')) AND LOWER(l.autor) LIKE LOWER(CONCAT('%', :autor, '%'))")
+    List<Libro> buscarPorTituloYAutor(@Param("titulo") String titulo,
+                                      @Param("autor") String autor);
 }

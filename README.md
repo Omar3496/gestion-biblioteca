@@ -207,3 +207,27 @@ Estas verificaciones no sustituyen pruebas completas de seguridad, concurrencia 
 - **Integrante de Libro** (GitHub `SiriusLLozano`): desarrollo inicial del módulo Libro, posteriormente adaptado al esquema integrado.
 
 Los nombres completos de los otros dos integrantes pueden añadirse al informe y a este archivo según los datos oficiales del grupo.
+
+
+## Consultas JPQL agregadas para la evaluación
+
+El proyecto incluye seis consultas JPQL personalizadas, cada una con exactamente dos parámetros:
+
+| N.º | Endpoint | Parámetros | Operador / criterio |
+|---|---|---|---|
+| 1 | `GET /api/libros/buscar/autor-categoria` | `autor`, `idCategoria` | coincidencia parcial + igualdad |
+| 2 | `GET /api/libros/buscar/titulo-stock` | `titulo`, `stockMinimo` | coincidencia parcial + `>=` |
+| 3 | `GET /api/libros/buscar/categoria-stock` | `idCategoria`, `stockMinimo` | igualdad + `>=` |
+| 4 | `GET /api/libros/buscar/titulo-autor` | `titulo`, `autor` | dos coincidencias parciales |
+| 5 | `GET /api/prestamos/buscar/entre-fechas` | `fechaInicio`, `fechaFin` | `BETWEEN` |
+| 6 | `GET /api/prestamos/buscar/lector-estado` | `idLector`, `estado` | igualdad + enum |
+
+Fechas en formato `YYYY-MM-DD`. Los estados válidos son `PENDIENTE` y `DEVUELTO`.
+
+## Documentación Swagger
+
+Los controladores `LibroController` y `PrestamoController` están agrupados con `@Tag` y cada operación tiene `@Operation` con resumen y descripción. Al ejecutar la aplicación, abrir:
+
+`http://localhost:8080/swagger-ui/index.html`
+
+Las consultas nuevas aparecen en los grupos **Libros** y **Préstamos**. La documentación visible se genera desde las anotaciones del código; no depende de este README.

@@ -15,11 +15,22 @@ public class OpenApiConfig {
     public OpenAPI bibliotecaOpenAPI() {
         final String esquemaSeguridad = "Bearer Authentication";
 
+        String descripcion = "API REST del Sistema de Gestión de Biblioteca. "
+                + "Incluye administración de libros, usuarios y préstamos; "
+                + "autenticación JWT y autorización por roles; consultas JPQL; "
+                + "persistencia MySQL e historial en MongoDB; además de integraciones "
+                + "externas síncronas y asíncronas con Open Library, Open-Meteo y Nager.Date."
+                + "\n\n"
+                + "Para probar operaciones protegidas, utiliza el botón Authorize de Swagger UI "
+                + "e introduce el token JWT recibido en /api/auth/login. "
+                + "Escribe el token sin anteponer la palabra Bearer; Swagger la agrega "
+                + "mediante el esquema HTTP Bearer.";
+
         return new OpenAPI()
                 .info(new Info()
                         .title("Sistema de Gestión de Biblioteca")
                         .version("1.0")
-                        .description("API REST para la gestión de libros, usuarios y préstamos."))
+                        .description(descripcion))
                 .addSecurityItem(new SecurityRequirement()
                         .addList(esquemaSeguridad))
                 .components(new Components()

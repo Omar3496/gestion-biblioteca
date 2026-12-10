@@ -64,9 +64,13 @@ public class PrestamoService {
 
             prestamo = repository.saveAndFlush(prestamo);
 
+
             // Segunda operación: descontar el stock
             libro.setStock(libro.getStock() - 1);
             libroRepository.save(libro);
+
+            // PRUEBA TEMPORAL DE ROLLBACK
+            //throw new RuntimeException("PRUEBA DE ROLLBACK");
 
             return prestamo;
 
@@ -105,6 +109,22 @@ public class PrestamoService {
     @Transactional(readOnly = true)
     public List<Prestamo> listarPorLector(Integer idLector) {
         return repository.findByIdLector(idLector);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Prestamo> buscarEntreFechas(LocalDate fechaInicio, LocalDate fechaFin) {
+        if (fechaInicio == null || fechaFin == null || fechaFin.isBefore(fechaInicio)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El rango de fechas es inválido");
+        }
+        return repository.buscarEntreFechas(fechaInicio, fechaFin);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Prestamo> buscarPorLectorYEstado(Integer idLector, EstadoPrestamo estado) {
+        if (idLector == null || estado == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "idLector y estado son obligatorios");
+        }
+        return repository.buscarPorLectorYEstado(idLector, estado);
     }
 
     @Transactional
