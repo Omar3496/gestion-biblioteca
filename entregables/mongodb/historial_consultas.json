@@ -1,0 +1,36 @@
+[{
+  "_id": {
+    "$oid": "6b19f0afea1e2026218c1e76"
+  },
+  "usuario": "admin@biblioteca.com",
+  "accion": "CONSULTA_LIBROS",
+  "detalle": "Consulta de libros realizada desde Swagger",
+  "fecha": {
+    "$date": "2026-12-10T00:22:07.151Z"
+  },
+  "_class": "org.idat.biblioteca.mongodb.document.HistorialConsulta"
+},
+{
+  "_id": {
+    "$oid": "6b1a0d7c9cfa61ccf021bdfb"
+  },
+  "usuario": "admin@biblioteca.com",
+  "accion": "CONSULTA_API_EXTERNA",
+  "detalle": "Consulta de libros Harry Potter mediante Open Library",
+  "fecha": {
+    "$date": "2026-12-10T15:00:00.000Z"
+  },
+  "_class": "org.idat.biblioteca.mongodb.document.HistorialConsulta"
+},
+{
+  "_id": {
+    "$oid": "6b1a1663f5e6bb623dd41dc2"
+  },
+  "usuario": "admin@biblioteca.com",
+  "accion": "PRUEBA_ARQUITECTURA",
+  "detalle": "Registro utilizando DTO y Mapper",
+  "fecha": {
+    "$date": "2026-12-10T03:02:59.552Z"
+  },
+  "_class": "org.idat.biblioteca.mongodb.document.HistorialConsulta"
+}]

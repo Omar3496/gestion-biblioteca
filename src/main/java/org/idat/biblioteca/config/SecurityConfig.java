@@ -12,6 +12,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import jakarta.servlet.DispatcherType;
 
 @Configuration
 public class SecurityConfig {
@@ -33,31 +34,52 @@ public class SecurityConfig {
             JwtAuthenticationFilter jwtAuthenticationFilter) throws Exception {
 
         http
-            .csrf(csrf -> csrf.disable())
-            .sessionManagement(session ->
-                session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-            .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/api/auth/**").permitAll()
-                .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
+                .csrf(csrf -> csrf.disable())
+                .sessionManagement(session ->
+                        session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(auth -> auth
 
-                // Los libros pueden ser consultados por ambos roles.
-                .requestMatchers(HttpMethod.GET, "/api/libros/**")
-                    .hasAnyRole("ADMINISTRADOR", "BIBLIOTECARIO")
+                        .dispatcherTypeMatchers(
+                                DispatcherType.ERROR,
+                                DispatcherType.ASYNC
+                        ).permitAll()
+                        // Autenticación
+                        .requestMatchers("/api/auth/**").permitAll()
 
-                // La administración de usuarios queda reservada al administrador.
-                .requestMatchers("/api/usuarios/**")
-                    .hasRole("ADMINISTRADOR")
+                        // Swagger público
+                        .requestMatchers(
+                                "/swagger-ui.html",
+                                "/swagger-ui/**",
+                                "/v3/api-docs/**",
+                                "/v3/api-docs.yaml"
+                        ).permitAll()
 
-                // Las demás operaciones de la API requieren un usuario autenticado.
-                .requestMatchers("/api/**")
-                    .hasAnyRole("ADMINISTRADOR", "BIBLIOTECARIO")
+                        // Consulta de libros
+                        .requestMatchers(HttpMethod.GET, "/api/libros/**")
+                        .hasAnyRole("ADMINISTRADOR", "BIBLIOTECARIO")
 
-                .anyRequest().authenticated()
-            )
-            .addFilterBefore(
-                jwtAuthenticationFilter,
-                UsernamePasswordAuthenticationFilter.class
-            );
+                        // Administración de usuarios
+                        .requestMatchers("/api/usuarios/**")
+                        .hasRole("ADMINISTRADOR")
+
+                        // Operaciones MongoDB
+                        .requestMatchers("/api/mongodb/**")
+                        .hasAnyRole("ADMINISTRADOR", "BIBLIOTECARIO")
+
+                        // Consumo de API externa Open Library
+                        .requestMatchers("/api/external/**")
+                        .hasAnyRole("ADMINISTRADOR", "BIBLIOTECARIO")
+
+                        // Resto de la API
+                        .requestMatchers("/api/**")
+                        .hasAnyRole("ADMINISTRADOR", "BIBLIOTECARIO")
+
+                        .anyRequest().authenticated()
+                )
+                .addFilterBefore(
+                        jwtAuthenticationFilter,
+                        UsernamePasswordAuthenticationFilter.class
+                );
 
         return http.build();
     }

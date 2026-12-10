@@ -46,4 +46,17 @@ public class LibroController {
     public void eliminarLibro(@PathVariable Integer id) {
         libroService.eliminarLibro(id);
     }
+
+    // CONSULTA PERSONALIZADA 1: Buscar libros por autor
+    @GetMapping("/autor")
+    public List<Libro> buscarPorAutor(@RequestParam String autor) {
+        return libroService.buscarPorAutor(autor);
+    }
+
+    // CONSULTA PERSONALIZADA 2: Buscar libros disponibles por categoría
+    @GetMapping("/disponibles/categoria/{idCategoria}")
+    public List<Libro> buscarDisponiblesPorCategoria(
+            @PathVariable Integer idCategoria) {
+        return libroService.buscarDisponiblesPorCategoria(idCategoria);
+    }
 }

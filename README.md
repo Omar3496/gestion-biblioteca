@@ -9,10 +9,31 @@ Proyecto académico del curso **Desarrollo de los Componentes del Negocio (IV ci
 
 - **Usuarios:** crear, listar, consultar por ID, actualizar y eliminar; asociación a un rol existente.
 - **Libros:** crear, listar, consultar por ID o ISBN, actualizar y eliminar; categoría y cantidad de ejemplares disponibles.
-- **Préstamos:** registrar, listar, buscar, modificar, eliminar, consultar pendientes/por lector y registrar devolución.
-- **Persistencia:** MySQL con Spring Data JPA y validación del esquema al iniciar (`ddl-auto=validate`).
+- **Préstamos:** registrar, listar, buscar, modificar, eliminar, consultar pendientes/por lector y registrar devolución. Al registrar un préstamo se guarda el préstamo y se descuenta una unidad del stock dentro de una transacción `@Transactional`.
+- **Consultas JPQL:** búsqueda de libros por autor y búsqueda de libros disponibles por categoría.
+- **Autenticación y autorización:** inicio de sesión mediante JWT y control de acceso según roles.
+- **API externa:** integración con Open Library mediante consultas síncronas y asíncronas.
+- **MongoDB:** almacenamiento del historial de consultas externas en la colección `historial_consultas`.
+- **Documentación:** endpoints documentados con OpenAPI/Swagger.
+- **Persistencia relacional:** MySQL con Spring Data JPA y validación del esquema al iniciar (`ddl-auto=validate`).
 
 El proyecto es **una API backend**: las respuestas se devuelven como JSON; no incluye una interfaz web para usuarios finales.
+
+## Integración con MongoDB y Open Library
+
+La aplicación registra el historial de consultas realizadas a Open Library en MongoDB, en la base `biblioteca_db` y colección `historial_consultas`. La URI se configura mediante la variable de entorno `MONGODB_URI`; no colocar credenciales reales en el repositorio.
+
+La integración externa expone operaciones síncronas y asíncronas. Los endpoints exactos se pueden consultar en Swagger UI una vez iniciada la aplicación.
+
+## Consultas personalizadas
+
+El repositorio de libros incluye dos consultas JPQL:
+- `buscarPorAutor`: busca coincidencias parciales del nombre del autor, sin distinguir mayúsculas/minúsculas.
+- `buscarDisponiblesPorCategoria`: filtra por categoría y stock mayor que cero, ordenando por título.
+
+## Transacción de préstamos
+
+El método `PrestamoService.crear` está anotado con `@Transactional(rollbackFor = Exception.class)`. Dentro de la misma transacción registra el préstamo mediante `saveAndFlush` y actualiza el stock del libro. Si una operación posterior falla y la excepción se propaga, Spring revierte las operaciones de base de datos participantes en la transacción. La prueba unitaria verifica el flujo y la actualización de stock; la reversión real debe comprobarse con una prueba de integración sobre la base de datos.
 
 ## Tecnologías
 
@@ -164,8 +185,7 @@ bd_biblioteca_integrada.sql
 
 ## Verificaciones realizadas (03/11/2026)
 
-- `mvnw.cmd clean test`: **4 pruebas ejecutadas, 0 fallos, 0 errores**.
-- Contexto de Spring Boot y conexión a `bd_biblioteca`: **correctos en el entorno de pruebas**.
+- Las pruebas incluidas deben ejecutarse en el entorno de entrega con `.\mvnw.cmd clean test`; el resultado dependerá de las credenciales y servicios configurados localmente.
 - Libro: **GET, GET por ID, POST, PUT y DELETE** probados manualmente.
 - Usuario: **GET de listado** respondió HTTP 200; operaciones de escritura no verificadas manualmente en esta sesión.
 - Préstamo: **GET de listado, GET de pendientes, POST y PATCH de devolución** probados manualmente. Otras operaciones no verificadas manualmente en esta sesión.
@@ -176,7 +196,7 @@ Estas verificaciones no sustituyen pruebas completas de seguridad, concurrencia 
 ## Limitaciones conocidas
 
 - El servicio de usuarios todavía tiene pendiente cifrar contraseñas con BCrypt antes de almacenarlas; **no usar credenciales reales ni datos sensibles** en este proyecto de demostración. La propiedad `password` se oculta de la respuesta JSON pero **eso no equivale a cifrado en la base**.
-- El préstamo y su devolución **no ajustan automáticamente** el número de ejemplares disponibles en `libros`.
+- La devolución actualmente cambia el estado del préstamo; no incrementa automáticamente el stock. El descuento de stock se realiza al registrar el préstamo.
 - No se incluyen registros iniciales de demostración en el SQL integrado; se deben crear datos relacionados para probar altas.
 - No se ha implementado una interfaz visual de usuario final.
 

@@ -3,7 +3,9 @@ package org.idat.biblioteca.service;
 import org.idat.biblioteca.dto.PrestamoRequest;
 import org.idat.biblioteca.model.EstadoPrestamo;
 import org.idat.biblioteca.model.Prestamo;
+import org.idat.biblioteca.model.Libro;
 import org.idat.biblioteca.repository.PrestamoRepository;
+import org.idat.biblioteca.repository.LibroRepository;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.data.domain.Sort;
@@ -18,30 +20,65 @@ import java.util.List;
 public class PrestamoService {
 
     private final PrestamoRepository repository;
+    private final LibroRepository libroRepository;
 
-    public PrestamoService(PrestamoRepository repository) {
+    public PrestamoService(
+            PrestamoRepository repository,
+            LibroRepository libroRepository) {
         this.repository = repository;
+        this.libroRepository = libroRepository;
     }
 
-    @Transactional
+    // TRANSACCIÓN: registrar préstamo y descontar stock
+    @Transactional(rollbackFor = Exception.class)
     public Prestamo crear(PrestamoRequest datos) {
 
-        validarFechas(datos);
-        validarDuplicado(datos, null);
+        try {
+            validarFechas(datos);
+            validarDuplicado(datos, null);
 
-        Prestamo prestamo = new Prestamo();
+            // Buscar el libro
+            Libro libro = libroRepository.findById(datos.idLibro())
+                    .orElseThrow(() ->
+                            new ResponseStatusException(
+                                    HttpStatus.NOT_FOUND,
+                                    "Libro no encontrado"
+                            )
+                    );
 
-        copiarDatos(datos, prestamo);
+            // Verificar disponibilidad
+            if (libro.getStock() == null || libro.getStock() <= 0) {
+                throw new ResponseStatusException(
+                        HttpStatus.CONFLICT,
+                        "No hay ejemplares disponibles de este libro"
+                );
+            }
 
-        prestamo.setEstado(EstadoPrestamo.PENDIENTE);
-        prestamo.setFechaDevolucionReal(null);
+            // Primera operación: registrar el préstamo
+            Prestamo prestamo = new Prestamo();
 
-        return repository.save(prestamo);
+            copiarDatos(datos, prestamo);
+
+            prestamo.setEstado(EstadoPrestamo.PENDIENTE);
+            prestamo.setFechaDevolucionReal(null);
+
+            prestamo = repository.saveAndFlush(prestamo);
+
+            // Segunda operación: descontar el stock
+            libro.setStock(libro.getStock() - 1);
+            libroRepository.save(libro);
+
+            return prestamo;
+
+
+        } catch (Exception e) {
+            System.err.println("Error en la transacción: " + e.getMessage());
+            throw e;
+        }
     }
 
     @Transactional(readOnly = true)
     public List<Prestamo> listar() {
-
         return repository.findAll(
                 Sort.by("idPrestamo").ascending()
         );
@@ -49,7 +86,6 @@ public class PrestamoService {
 
     @Transactional(readOnly = true)
     public Prestamo buscarPorId(Integer id) {
-
         return repository.findById(id)
                 .orElseThrow(() ->
                         new ResponseStatusException(
@@ -61,7 +97,6 @@ public class PrestamoService {
 
     @Transactional(readOnly = true)
     public List<Prestamo> listarPendientes() {
-
         return repository.findByEstado(
                 EstadoPrestamo.PENDIENTE
         );
@@ -69,7 +104,6 @@ public class PrestamoService {
 
     @Transactional(readOnly = true)
     public List<Prestamo> listarPorLector(Integer idLector) {
-
         return repository.findByIdLector(idLector);
     }
 
@@ -78,7 +112,6 @@ public class PrestamoService {
             Integer id,
             PrestamoRequest datos
     ) {
-
         Prestamo prestamo = buscarPorId(id);
 
         if (prestamo.getEstado() == EstadoPrestamo.DEVUELTO) {
@@ -98,7 +131,6 @@ public class PrestamoService {
 
     @Transactional
     public Prestamo devolver(Integer id) {
-
         Prestamo prestamo = buscarPorId(id);
 
         if (prestamo.getEstado() == EstadoPrestamo.DEVUELTO) {
@@ -124,14 +156,11 @@ public class PrestamoService {
 
     @Transactional
     public void eliminar(Integer id) {
-
         Prestamo prestamo = buscarPorId(id);
-
         repository.delete(prestamo);
     }
 
     private void validarFechas(PrestamoRequest datos) {
-
         if (datos.fechaPrestamo() != null
                 && datos.fechaDevolucionPactada() != null
                 && datos.fechaDevolucionPactada()
@@ -149,24 +178,21 @@ public class PrestamoService {
             PrestamoRequest datos,
             Integer idIgnorado
     ) {
-
         boolean existe;
 
         if (idIgnorado == null) {
-            existe = repository
-                    .existsByIdLectorAndIdLibroAndEstado(
-                            datos.idLector(),
-                            datos.idLibro(),
-                            EstadoPrestamo.PENDIENTE
-                    );
+            existe = repository.existsByIdLectorAndIdLibroAndEstado(
+                    datos.idLector(),
+                    datos.idLibro(),
+                    EstadoPrestamo.PENDIENTE
+            );
         } else {
-            existe = repository
-                    .existsByIdLectorAndIdLibroAndEstadoAndIdPrestamoNot(
-                            datos.idLector(),
-                            datos.idLibro(),
-                            EstadoPrestamo.PENDIENTE,
-                            idIgnorado
-                    );
+            existe = repository.existsByIdLectorAndIdLibroAndEstadoAndIdPrestamoNot(
+                    datos.idLector(),
+                    datos.idLibro(),
+                    EstadoPrestamo.PENDIENTE,
+                    idIgnorado
+            );
         }
 
         if (existe) {
@@ -181,11 +207,9 @@ public class PrestamoService {
             PrestamoRequest datos,
             Prestamo prestamo
     ) {
-
         prestamo.setIdLector(datos.idLector());
         prestamo.setIdLibro(datos.idLibro());
         prestamo.setIdUsuario(datos.idUsuario());
-
         prestamo.setFechaPrestamo(datos.fechaPrestamo());
         prestamo.setFechaDevolucionPactada(
                 datos.fechaDevolucionPactada()

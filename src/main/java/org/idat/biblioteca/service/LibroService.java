@@ -1,3 +1,4 @@
+
 package org.idat.biblioteca.service;
 
 import lombok.RequiredArgsConstructor;
@@ -48,4 +49,15 @@ public class LibroService {
         libro.setStock(datos.getStock());
         return libroRepository.save(libro);
     }
+
+    // CONSULTA PERSONALIZADA 1: Buscar libros por autor
+    public List<Libro> buscarPorAutor(String autor) {
+        return libroRepository.buscarPorAutor(autor);
+    }
+
+    // CONSULTA PERSONALIZADA 2: Buscar libros disponibles por categoría
+    public List<Libro> buscarDisponiblesPorCategoria(Integer idCategoria) {
+        return libroRepository.buscarDisponiblesPorCategoria(idCategoria);
+    }
 }
+
